@@ -750,6 +750,23 @@
     };
 
     function handleImageFallback(imgEl, type) {
+      const candidates = {
+        katalog: ['katalog.png', 'Katalog.PNG', 'Katalog.jpg', 'katalog.jpg', 'Katalog.jpeg'],
+        logo: ['logo.jpeg', 'Logo.JPEG', 'Logo.jpg', 'logo.jpg', 'Logo.png'],
+        jagung: ['jagung.jpg', 'Jagung.JPG', 'Jagung.jpeg', 'jagung.jpeg', 'Jagung.png'],
+        balado: ['balado.jpg', 'Balado.JPG', 'Balado.jpeg', 'balado.jpeg', 'Balado.png'],
+        qris: ['qris.jpeg', 'Qris.JPEG', 'QRIS.jpeg', 'Qris.jpg', 'qris.jpg', 'Qris.png']
+      };
+
+      const list = candidates[type] || [];
+      const attempt = parseInt(imgEl.dataset.attempt || '0', 10);
+
+      if (attempt < list.length) {
+        imgEl.dataset.attempt = String(attempt + 1);
+        imgEl.src = list[attempt];
+        return;
+      }
+
       if (!imgEl.dataset.fallbackApplied) {
         imgEl.dataset.fallbackApplied = 'true';
         imgEl.src = FALLBACK_ASSETS[type] || FALLBACK_ASSETS.logo;
