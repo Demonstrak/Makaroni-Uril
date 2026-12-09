@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Makaroni Uril — Camilan Makaroni Spiral 3D Katalog</title>
+
+  <!-- Google Fonts: Fredoka (Fun & Bold) + Plus Jakarta Sans (Clean Modern) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Three.js untuk Efek 3D Interaktif -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <!-- Font Awesome untuk Ikon -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Fredoka', 'sans-serif'],
+            sans: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            uril: {
+              red: '#B71C1C',
+              chili: '#D32F2F',
+              orange: '#FF6F00',
+              gold: '#FFB300',
+              yellow: '#FFC107',
+              brown: '#3E1F0D',
+              dark: '#140804',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg-dark: #140804;
+      --gold: #FFB300;
+      --orange: #FF6F00;
+      --chili: #D32F2F;
+      --brown: #3E1F0D;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: #FFF8EE;
+      overflow-x: hidden;
+    }
+
+    /* Canvas 3D Latar Belakang */
+    #bg-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Glassmorphism Hangat */
+    .glass-panel {
+      background: rgba(38, 16, 8, 0.72);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 179, 0, 0.22);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    .glass-nav {
+      background: rgba(20, 8, 4, 0.82);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(255, 179, 0, 0.2);
+    }
+
+    /* 3D Perspective & Tilt Card */
+    .perspective-wrap {
+      perspective: 1200px;
+    }
+
+    .tilt-card {
+      transform-style: preserve-3d;
+      transition: transform 0.15s ease-out, box-shadow 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .tilt-card:hover {
+      box-shadow: 0 28px 60px rgba(255, 111, 0, 0.28);
+    }
+
+    .tilt-glare {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.22), transparent 65%);
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      z-index: 20;
+    }
+
+    .tilt-card:hover .tilt-glare {
+      opacity: 1;
+    }
+
+    .tilt-inner-float {
+      transform: translateZ(28px);
+    }
+
+    /* Animasi Mengambang Halus */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-10px) rotate(1.5deg); }
+    }
+
+    .animate-float {
+      animation: floatSlow 4.5s ease-in-out infinite;
+    }
+
+    /* Gradient Text */
+    .text-gradient-uril {
+      background: linear-gradient(135deg, #FFD54F 0%, #FF8F00 50%, #FF3D00 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #140804;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #FF6F00;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-uril-orange selection:text-white">
+
+  <!-- 3D Three.js Background Canvas -->
+  <canvas id="bg-canvas"></canvas>
+
+  <!-- Toast Notification (Pengganti alert) -->
+  <div id="toast-box" class="fixed top-20 right-4 z-[100] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Navbar -->
+  <header class="glass-nav fixed top-0 left-0 right-0 z-50">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between">
+      <!-- Brand Logo -->
+      <a href="#beranda" class="flex items-center gap-3 group">
+        <div class="w-12 h-12 rounded-full bg-white p-0.5 shadow-lg shadow-orange-500/30 overflow-hidden flex items-center justify-center border-2 border-uril-orange group-hover:scale-105 transition">
+          <img id="img-logo" src="Logo.jpeg" alt="Logo Makaroni Uril" class="w-full h-full object-cover rounded-full" onerror="handleImageFallback(this, 'logo')" />
+        </div>
+        <div>
+          <span class="font-display text-xl sm:text-2xl font-bold tracking-wide text-white block leading-none">
+            Makaroni <span class="text-uril-gold">Uril</span>
+          </span>
+          <span class="text-[11px] text-amber-200/80 font-medium tracking-wider uppercase">Spiral Renyah • 6K/Pcs</span>
+        </div>
+      </a>
+
+      <!-- Desktop Menu -->
+      <nav class="hidden md:flex items-center gap-7 text-sm font-semibold text-amber-100/90">
+        <a href="#beranda" class="hover:text-uril-gold transition">Beranda</a>
+        <a href="#katalog" class="hover:text-uril-gold transition">Varian Rasa</a>
+        <a href="#promo" class="hover:text-uril-gold transition">Poster & Pembayaran</a>
+      </nav>
+
+      <!-- Action Buttons -->
+      <div class="flex items-center gap-2.5">
+        <button onclick="toggleCartDrawer(true)" class="relative px-4 py-2.5 rounded-2xl bg-gradient-to-r from-uril-orange to-uril-chili text-white font-bold text-sm shadow-lg shadow-orange-600/30 hover:brightness-110 active:scale-95 transition flex items-center gap-2">
+          <i class="fa-solid fa-basket-shopping"></i>
+          <span class="hidden sm:inline">Keranjang</span>
+          <span id="nav-cart-count" class="bg-uril-yellow text-uril-brown font-extrabold text-xs px-2 py-0.5 rounded-full">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="relative z-10 pt-24 pb-24">
+
+    <!-- HERO SECTION -->
+    <section id="beranda" class="max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-16 md:py-20">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+        <!-- Hero Text -->
+        <div class="lg:col-span-7 text-center lg:text-left space-y-6">
+          <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-500/15 border border-amber-400/30 text-uril-gold text-xs sm:text-sm font-bold tracking-wide">
+            <span class="w-2 h-2 rounded-full bg-uril-yellow animate-ping"></span>
+            CAMILAN SPIRAL RENYAH NO. 1 • CUMA Rp 6.000!
+          </div>
+
+          <h1 class="font-display text-4xl sm:text-6xl lg:text-7xl font-bold leading-[1.08] tracking-tight">
+            Kriuknya Bikin Nagih, <br />
+            <span class="text-gradient-uril">Makaroni Uril!</span>
+          </h1>
+
+          <p class="text-amber-100/80 text-base sm:text-lg max-w-xl mx-auto lg:mx-0 leading-relaxed">
+            Makaroni spiral goreng renyah dengan balutan bumbu melimpah yang meresap sampai ke ulir terdalam. Tersedia dalam dua rasa favorit: <strong class="text-uril-gold">Jagung Manis</strong> yang gurih dan <strong class="text-red-400">Balado Pedas</strong> yang nendang!
+          </p>
+
+          <div class="flex flex-wrap items-center justify-center lg:justify-start gap-4 pt-2">
+            <a href="https://wa.me/6285880581704" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2.5 text-sm font-bold text-emerald-300 hover:text-emerald-200 transition">
+              <span class="w-9 h-9 rounded-xl bg-emerald-600 flex items-center justify-center text-white">
+                <i class="fa-brands fa-whatsapp text-lg"></i>
+              </span>
+              <span>0858 8058 1704</span>
+            </a>
+          </div>
+
+          <!-- Highlight Badges -->
+          <div class="grid grid-cols-3 gap-3 pt-4 max-w-lg mx-auto lg:mx-0">
+            <div class="glass-panel rounded-2xl p-3 text-center">
+              <div class="font-display text-xl sm:text-2xl font-bold text-uril-gold">Rp 6K</div>
+              <div class="text-xs text-amber-200/75">Harga Terjangkau</div>
+            </div>
+            <div class="glass-panel rounded-2xl p-3 text-center">
+              <div class="font-display text-xl sm:text-2xl font-bold text-orange-400">100%</div>
+              <div class="text-xs text-amber-200/75">Spiral Renyah</div>
+            </div>
+            <div class="glass-panel rounded-2xl p-3 text-center">
+              <div class="font-display text-xl sm:text-2xl font-bold text-emerald-400">QRIS</div>
+              <div class="text-xs text-amber-200/75">Bayar Praktis</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hero 3D Brand Showcase Card -->
+        <div class="lg:col-span-5 perspective-wrap flex justify-center">
+          <div class="tilt-card glass-panel rounded-[2rem] p-6 sm:p-8 max-w-sm w-full text-center border-2 border-amber-400/30 animate-float">
+            <div class="tilt-glare"></div>
+            <div class="tilt-inner-float space-y-5">
+              <div class="relative mx-auto w-44 h-44 sm:w-52 sm:h-52 rounded-full bg-white p-2 shadow-2xl shadow-orange-500/40 border-4 border-uril-orange flex items-center justify-center">
+                <img id="img-hero-logo" src="Logo.jpeg" alt="Logo Brand Makaroni Uril" class="w-full h-full object-cover rounded-full" onerror="handleImageFallback(this, 'logo')" />
+                <span class="absolute -bottom-3 bg-uril-chili text-white font-display font-bold text-sm px-4 py-1 rounded-full shadow-lg border border-amber-300/40">
+                  ★ BEST SNACK ★
+                </span>
+              </div>
+
+              <div>
+                <h2 class="font-display text-2xl font-bold text-white">Makaroni Spiral</h2>
+                <p class="text-sm text-amber-200/80 mt-1">Geser kursor di atas kartu untuk efek 3D interaktif!</p>
+              </div>
+
+              <div class="flex items-center justify-center gap-2 text-xs font-bold">
+                <span class="px-3 py-1.5 rounded-xl bg-amber-400/20 text-uril-gold border border-amber-400/30">🌽 Jagung Manis</span>
+                <span class="px-3 py-1.5 rounded-xl bg-red-500/20 text-red-300 border border-red-400/30">🌶️ Balado Pedas</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- KATALOG PRODUK 3D INTERAKTIF -->
+    <section id="katalog" class="max-w-6xl mx-auto px-4 sm:px-6 py-12">
+      <div class="text-center max-w-2xl mx-auto mb-12 space-y-3">
+        <span class="text-uril-gold font-bold text-xs uppercase tracking-widest">Katalog Produk Resmi</span>
+        <h2 class="font-display text-3xl sm:text-5xl font-bold text-white">
+          Pilih Varian <span class="text-gradient-uril">Favoritmu</span>
+        </h2>
+        <p class="text-amber-100/75 text-sm sm:text-base">
+          Semua varian dibanderol harga serba <strong>Rp 6.000 / pcs</strong>. Atur jumlah pesananmu lalu langsung checkout via QRIS atau WhatsApp!
+        </p>
+      </div>
+
+      <!-- Product Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-10">
+
+        <!-- PRODUK 1: JAGUNG MANIS -->
+        <div class="perspective-wrap">
+          <article class="tilt-card glass-panel rounded-[2rem] p-6 sm:p-7 flex flex-col justify-between h-full border border-amber-400/30">
+            <div class="tilt-glare"></div>
+
+            <div>
+              <!-- Image Container -->
+              <div class="relative rounded-2xl overflow-hidden h-64 sm:h-72 bg-amber-950/60 border border-amber-400/25 mb-6 group">
+                <img id="img-jagung" src="Jagung.jpg" alt="Makaroni Spiral Rasa Jagung Manis" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" onerror="handleImageFallback(this, 'jagung')" />
+                <div class="absolute top-3 left-3 px-3.5 py-1.5 rounded-full bg-uril-yellow text-uril-brown font-extrabold text-xs shadow-md flex items-center gap-1.5">
+                  <i class="fa-solid fa-star"></i> FAVORIT GURIH
+                </div>
+                <div class="absolute bottom-3 right-3 px-4 py-1.5 rounded-2xl bg-uril-brown/90 backdrop-blur-md text-uril-gold font-display font-bold text-lg border border-amber-400/40 shadow-lg">
+                  Rp 6.000 <span class="text-xs font-sans font-normal text-amber-100">/pcs</span>
+                </div>
+              </div>
+
+              <!-- Content -->
+              <div class="tilt-inner-float">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  <h3 class="font-display text-2xl sm:text-3xl font-bold text-white">
+                    Makaroni Spiral — Jagung Manis
+                  </h3>
+                </div>
+                <p class="text-amber-100/80 text-sm sm:text-base leading-relaxed mb-6">
+                  Perpaduan renyahnya makaroni spiral keemasan dengan taburan bumbu jagung manis melimpah. Gurih, manis, dan renyah di setiap gigitan!
+                </p>
+              </div>
+            </div>
+
+            <!-- Controls -->
+            <div class="pt-4 border-t border-amber-400/15 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 relative z-30">
+              <div class="flex items-center justify-between sm:justify-start gap-3 bg-black/35 px-3 py-2 rounded-2xl border border-amber-400/20">
+                <button onclick="updateQty('jagung', -1)" class="w-9 h-9 rounded-xl bg-amber-500/20 hover:bg-amber-500/40 text-uril-gold font-bold text-lg transition flex items-center justify-center" aria-label="Kurangi jumlah Jagung Manis">
+                  <i class="fa-solid fa-minus text-xs"></i>
+                </button>
+                <span id="qty-jagung" class="font-display text-xl font-bold w-8 text-center text-white">0</span>
+                <button onclick="updateQty('jagung', 1)" class="w-9 h-9 rounded-xl bg-uril-yellow hover:bg-amber-400 text-uril-brown font-bold text-lg transition flex items-center justify-center" aria-label="Tambah jumlah Jagung Manis">
+                  <i class="fa-solid fa-plus text-xs"></i>
+                </button>
+              </div>
+
+              <button onclick="addAndNotify('jagung')" class="flex-1 py-3.5 px-5 rounded-2xl bg-gradient-to-r from-uril-yellow to-uril-orange text-uril-brown font-extrabold text-sm sm:text-base shadow-lg shadow-amber-500/25 hover:brightness-105 active:scale-95 transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-cart-plus"></i> Tambah ke Keranjang
+              </button>
+            </div>
+          </article>
+        </div>
+
+        <!-- PRODUK 2: BALADO / PEDAS -->
+        <div class="perspective-wrap">
+          <article class="tilt-card glass-panel rounded-[2rem] p-6 sm:p-7 flex flex-col justify-between h-full border border-red-500/35">
+            <div class="tilt-glare"></div>
+
+            <div>
+              <!-- Image Container -->
+              <div class="relative rounded-2xl overflow-hidden h-64 sm:h-72 bg-red-950/60 border border-red-400/25 mb-6 group">
+                <img id="img-balado" src="Balado.jpg" alt="Makaroni Spiral Rasa Balado Pedas" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" onerror="handleImageFallback(this, 'balado')" />
+                <div class="absolute top-3 left-3 px-3.5 py-1.5 rounded-full bg-uril-chili text-white font-extrabold text-xs shadow-md flex items-center gap-1.5">
+                  <i class="fa-solid fa-fire"></i> BEST SELLER PEDAS
+                </div>
+                <div class="absolute bottom-3 right-3 px-4 py-1.5 rounded-2xl bg-uril-brown/90 backdrop-blur-md text-uril-gold font-display font-bold text-lg border border-red-400/40 shadow-lg">
+                  Rp 6.000 <span class="text-xs font-sans font-normal text-amber-100">/pcs</span>
+                </div>
+              </div>
+
+              <!-- Content -->
+              <div class="tilt-inner-float">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  <h3 class="font-display text-2xl sm:text-3xl font-bold text-white">
+                    Makaroni Spiral — Balado Pedas
+                  </h3>
+                </div>
+                <p class="text-amber-100/80 text-sm sm:text-base leading-relaxed mb-6">
+                  Sensasi pedas manis gurih bumbu balado merah merona yang nendang di lidah. Kriuk maksimal, cocok untuk teman santai maupun begadang!
+                </p>
+              </div>
+            </div>
+
+            <!-- Controls -->
+            <div class="pt-4 border-t border-red-400/15 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 relative z-30">
+              <div class="flex items-center justify-between sm:justify-start gap-3 bg-black/35 px-3 py-2 rounded-2xl border border-red-400/20">
+                <button onclick="updateQty('balado', -1)" class="w-9 h-9 rounded-xl bg-red-500/20 hover:bg-red-500/40 text-red-300 font-bold text-lg transition flex items-center justify-center" aria-label="Kurangi jumlah Balado">
+                  <i class="fa-solid fa-minus text-xs"></i>
+                </button>
+                <span id="qty-balado" class="font-display text-xl font-bold w-8 text-center text-white">0</span>
+                <button onclick="updateQty('balado', 1)" class="w-9 h-9 rounded-xl bg-uril-chili hover:bg-red-600 text-white font-bold text-lg transition flex items-center justify-center" aria-label="Tambah jumlah Balado">
+                  <i class="fa-solid fa-plus text-xs"></i>
+                </button>
+              </div>
+
+              <button onclick="addAndNotify('balado')" class="flex-1 py-3.5 px-5 rounded-2xl bg-gradient-to-r from-uril-orange to-uril-chili text-white font-extrabold text-sm sm:text-base shadow-lg shadow-red-600/25 hover:brightness-110 active:scale-95 transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-cart-plus"></i> Tambah ke Keranjang
+              </button>
+            </div>
+          </article>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- POSTER KATALOG & QRIS SHOWCASE -->
+    <section id="promo" class="max-w-6xl mx-auto px-4 sm:px-6 py-12">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+
+        <!-- Showcase Poster Katalog -->
+        <div class="lg:col-span-7 glass-panel rounded-[2rem] p-6 sm:p-8 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-4">
+              <span class="px-3 py-1 rounded-full bg-orange-500/20 text-uril-gold text-xs font-bold uppercase tracking-wider">
+                Katalog Promo Resmi
+              </span>
+              <span class="text-xs text-amber-200/70">@makaroni.uril • Klik poster untuk perbesar</span>
+            </div>
+            <h3 class="font-display text-2xl sm:text-3xl font-bold text-white mb-4">
+              Serba 6K — Camilan Hemat & Nikmat!
+            </h3>
+
+            <div onclick="openPosterLightbox()" class="relative group cursor-zoom-in rounded-2xl overflow-hidden border border-amber-400/25 bg-black/30 shadow-xl">
+              <img id="img-katalog" src="Katalog.png" alt="Poster Katalog Makaroni Uril 6K" class="w-full h-auto object-cover group-hover:scale-[1.02] transition duration-300" onerror="handleImageFallback(this, 'katalog')" />
+              <div class="absolute bottom-3 right-3 px-3 py-1.5 rounded-xl bg-black/70 backdrop-blur-md text-amber-200 text-xs font-bold flex items-center gap-1.5 border border-amber-400/30">
+                <i class="fa-solid fa-magnifying-glass-plus text-uril-gold"></i> Perbesar Poster
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-6 pt-5 border-t border-amber-400/15 flex flex-wrap items-center justify-between gap-4">
+            <a href="https://instagram.com/makaroni.uril" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2.5 text-sm font-bold text-amber-100 hover:text-uril-gold transition">
+              <span class="w-9 h-9 rounded-xl bg-gradient-to-tr from-amber-500 via-pink-500 to-purple-600 flex items-center justify-center text-white">
+                <i class="fa-brands fa-instagram text-lg"></i>
+              </span>
+              <span>@makaroni.uril</span>
+            </a>
+
+            <a href="https://wa.me/6285880581704" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2.5 text-sm font-bold text-emerald-300 hover:text-emerald-200 transition">
+              <span class="w-9 h-9 rounded-xl bg-emerald-600 flex items-center justify-center text-white">
+                <i class="fa-brands fa-whatsapp text-lg"></i>
+              </span>
+              <span>0858 8058 1704</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Kartu Pembayaran QRIS Resmi -->
+        <div class="lg:col-span-5 glass-panel rounded-[2rem] p-6 sm:p-8 flex flex-col justify-between border border-amber-400/30">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <span class="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold uppercase tracking-wider">
+                Pembayaran Digital
+              </span>
+              <span class="text-xs font-bold text-amber-200/80">QRIS Nasional</span>
+            </div>
+
+            <h3 class="font-display text-2xl font-bold text-white mb-1">
+              Scan & Bayar via QRIS
+            </h3>
+            <p class="text-xs text-amber-200/75 mb-5">
+              Merchant: <strong class="text-white">Makaroni Uril, Makanan</strong><br />
+              NMID: <code class="text-uril-gold font-mono">ID1026650554110</code>
+            </p>
+
+            <!-- QRIS Image Container -->
+            <div class="bg-white rounded-2xl p-4 shadow-inner mx-auto max-w-[270px] border-2 border-uril-chili">
+              <img id="img-qris" src="Qris.jpeg" alt="QRIS Makaroni Uril" class="w-full h-auto rounded-xl object-contain" onerror="handleImageFallback(this, 'qris')" />
+            </div>
+          </div>
+
+          <div class="mt-6 space-y-3">
+            <div class="bg-black/30 rounded-xl p-3.5 text-xs text-amber-100/85 space-y-1 border border-amber-400/15">
+              <div class="font-bold text-uril-gold"><i class="fa-solid fa-circle-info mr-1"></i> Cara Bayar Mudah:</div>
+              <p>1. Buka aplikasi E-Wallet / Mobile Banking berlogo QRIS.</p>
+              <p>2. Scan kode QR di atas & pastikan nama merchant <strong>Makaroni Uril, Makanan</strong>.</p>
+              <p>3. Masukkan nominal sesuai total keranjang & kirim bukti bayar ke WhatsApp.</p>
+            </div>
+
+            <button onclick="toggleCartDrawer(true)" class="w-full py-3.5 rounded-2xl bg-uril-gold hover:bg-amber-400 text-uril-brown font-extrabold text-sm transition shadow-lg">
+              Buka Keranjang & Checkout Sekarang
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FLOATING BOTTOM CHECKOUT BAR -->
+  <div id="floating-cart-bar" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[92%] max-w-xl hidden">
+    <div class="glass-panel rounded-2xl px-4 py-3.5 border-2 border-uril-gold/50 shadow-2xl flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-uril-orange text-white flex items-center justify-center font-display font-bold text-lg shadow">
+          <span id="bar-total-qty">0</span>
+        </div>
+        <div>
+          <div class="text-xs text-amber-200/80">Total Pesanan</div>
+          <div id="bar-total-price" class="font-display text-lg sm:text-xl font-bold text-uril-gold">Rp 0</div>
+        </div>
+      </div>
+
+      <button onclick="toggleCartDrawer(true)" class="px-5 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 hover:brightness-110 text-white font-extrabold text-sm shadow-lg flex items-center gap-2 transition">
+        <span>Checkout</span>
+        <i class="fa-solid fa-arrow-right"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="relative z-10 border-t border-amber-400/15 bg-black/50 backdrop-blur-md py-10">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-left">
+      <div class="flex items-center gap-3.5 justify-center md:justify-start">
+        <div class="w-12 h-12 rounded-full bg-white p-0.5 border-2 border-uril-orange overflow-hidden shrink-0">
+          <img id="img-footer-logo" src="Logo.jpeg" alt="Logo Footer Makaroni Uril" class="w-full h-full object-cover rounded-full" onerror="handleImageFallback(this, 'logo')" />
+        </div>
+        <div>
+          <div class="font-display text-xl font-bold text-white">
+            Makaroni <span class="text-uril-gold">Uril</span>
+          </div>
+          <p class="text-xs text-amber-200/70 mt-0.5">
+            Camilan Makaroni Spiral Renyah — Jagung Manis & Balado Pedas (Rp 6.000/pcs)
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-4">
+        <a href="https://instagram.com/makaroni.uril" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-bold text-amber-100 border border-white/10 transition">
+          <i class="fa-brands fa-instagram text-pink-400 mr-1.5"></i> @makaroni.uril
+        </a>
+        <a href="https://wa.me/6285880581704" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-xs font-bold text-emerald-300 border border-emerald-500/30 transition">
+          <i class="fa-brands fa-whatsapp mr-1.5"></i> 0858 8058 1704
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- LIGHTBOX ZOOM POSTER KATALOG -->
+  <div id="poster-lightbox" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+    <div onclick="closePosterLightbox()" class="absolute inset-0 bg-black/85 backdrop-blur-md"></div>
+    <div class="relative z-10 max-w-3xl w-full bg-[#1F0D07] border border-amber-400/35 rounded-3xl p-3 sm:p-4 shadow-2xl">
+      <button onclick="closePosterLightbox()" class="absolute -top-3 -right-3 w-10 h-10 rounded-full bg-uril-chili text-white shadow-lg flex items-center justify-center hover:scale-105 transition" aria-label="Tutup pratinjau poster">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+      <img id="img-katalog-lightbox" src="Katalog.png" alt="Poster Katalog Makaroni Uril Full" class="w-full h-auto max-h-[82vh] object-contain rounded-2xl" onerror="handleImageFallback(this, 'katalog')" />
+    </div>
+  </div>
+
+  <!-- MODAL KERANJANG & CHECKOUT -->
+  <div id="cart-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+    <div onclick="toggleCartDrawer(false)" class="absolute inset-0 bg-black/80 backdrop-blur-sm"></div>
+
+    <div class="relative z-10 bg-[#1F0D07] border border-amber-400/35 rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-amber-400/15 pb-3">
+        <div>
+          <h3 class="font-display text-xl sm:text-2xl font-bold text-white">Keranjang Belanja</h3>
+          <p class="text-xs text-amber-200/75">Periksa pesanan Makaroni Uril kamu sebelum checkout</p>
+        </div>
+        <button onclick="toggleCartDrawer(false)" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition" aria-label="Tutup keranjang">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Daftar Item Keranjang -->
+      <div id="cart-items-list" class="space-y-3"></div>
+
+      <!-- Ringkasan Total -->
+      <div class="flex items-center justify-between bg-black/40 px-4 py-3.5 rounded-2xl border border-amber-400/25">
+        <span class="text-sm font-semibold text-amber-100">Total Pembayaran</span>
+        <span id="modal-total-price" class="font-display text-xl sm:text-2xl font-bold text-uril-gold">Rp 0</span>
+      </div>
+
+      <!-- Form Data Pemesan -->
+      <div class="space-y-3">
+        <div>
+          <label for="customer-name" class="block text-xs font-bold text-amber-200/85 mb-1">Nama Pemesan</label>
+          <input id="customer-name" type="text" placeholder="Masukkan nama kamu..." class="w-full px-4 py-2.5 rounded-xl bg-black/40 border border-amber-400/25 text-white text-sm focus:outline-none focus:border-uril-gold" />
+        </div>
+        <div>
+          <label for="customer-note" class="block text-xs font-bold text-amber-200/85 mb-1">Alamat / Catatan (Opsional)</label>
+          <input id="customer-note" type="text" placeholder="Contoh: Kelas / Alamat pengiriman..." class="w-full px-4 py-2.5 rounded-xl bg-black/40 border border-amber-400/25 text-white text-sm focus:outline-none focus:border-uril-gold" />
+        </div>
+      </div>
+
+      <!-- Pilihan Metode Pembayaran -->
+      <div class="space-y-2.5">
+        <div class="text-xs font-bold text-amber-200/85">Metode Pembayaran</div>
+        <div class="grid grid-cols-2 gap-3">
+          <button id="pay-btn-qris" type="button" onclick="selectPayment('QRIS')" class="p-3 rounded-xl border-2 border-uril-gold bg-uril-gold/15 text-left transition">
+            <div class="font-bold text-sm text-white"><i class="fa-solid fa-qrcode text-uril-gold mr-1.5"></i>QRIS</div>
+            <div class="text-[11px] text-amber-200/75">Scan E-Wallet / Bank</div>
+          </button>
+          <button id="pay-btn-cod" type="button" onclick="selectPayment('COD / Tunai')" class="p-3 rounded-xl border border-amber-400/25 bg-black/30 text-left transition">
+            <div class="font-bold text-sm text-white"><i class="fa-solid fa-money-bill-wave text-emerald-400 mr-1.5"></i>COD / Tunai</div>
+            <div class="text-[11px] text-amber-200/75">Bayar saat diterima</div>
+          </button>
+        </div>
+
+        <!-- Box QRIS saat metode QRIS dipilih -->
+        <div id="checkout-qris-box" class="bg-white rounded-2xl p-3 text-center max-w-[210px] mx-auto border-2 border-uril-chili mt-2">
+          <img id="img-qris-modal" src="Qris.jpeg" alt="QRIS Pembayaran Makaroni Uril" class="w-full h-auto rounded-lg object-contain" onerror="handleImageFallback(this, 'qris')" />
+          <div class="text-[11px] font-bold text-gray-800 mt-1">Makaroni Uril, Makanan</div>
+        </div>
+      </div>
+
+      <!-- Tombol Checkout WhatsApp -->
+      <button onclick="checkoutWhatsApp()" class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-emerald-500 to-emerald-600 hover:brightness-110 text-white font-extrabold text-sm sm:text-base shadow-lg shadow-emerald-600/30 transition flex items-center justify-center gap-2">
+        <i class="fa-brands fa-whatsapp text-xl"></i> Kirim Pesanan ke WhatsApp
+      </button>
+    </div>
+  </div>
+
+  <!-- JAVASCRIPT: 3D THREE.JS, TILT CARDS, CART, QRIS & WHATSAPP -->
+  <script>
+    // ==========================================
+    // 1. EMBEDDED HIGH-FIDELITY ASSETS & FALLBACK
+    // ==========================================
+    function createSvgDataUri(svgString) {
+      return 'data:image/svg+xml;utf8,' + encodeURIComponent(svgString.trim());
+    }
+
+    const FALLBACK_ASSETS = {
+      logo: createSvgDataUri(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 360">
+          <circle cx="180" cy="180" r="172" fill="#FFFFFF" stroke="#FF6D00" stroke-width="11"/>
+          <circle cx="180" cy="180" r="154" fill="none" stroke="#FF6D00" stroke-width="5" stroke-dasharray="235 45" stroke-linecap="round"/>
+          <!-- Spiral Macaroni Top -->
+          <g transform="translate(115, 34) rotate(-12)">
+            <path d="M12 24 L26 14 M22 44 L34 52" stroke="#FF6D00" stroke-width="5" stroke-linecap="round"/>
+            <rect x="34" y="16" width="24" height="44" rx="12" fill="#FF6D00" stroke="#4E1C04" stroke-width="3.5" transform="rotate(-14 46 38)"/>
+            <rect x="52" y="12" width="24" height="48" rx="12" fill="#FF8F00" stroke="#4E1C04" stroke-width="3.5" transform="rotate(-14 64 36)"/>
+            <rect x="70" y="9" width="24" height="50" rx="12" fill="#FF6D00" stroke="#4E1C04" stroke-width="3.5" transform="rotate(-14 82 34)"/>
+            <rect x="88" y="8" width="24" height="48" rx="12" fill="#FF8F00" stroke="#4E1C04" stroke-width="3.5" transform="rotate(-14 100 32)"/>
+            <rect x="106" y="11" width="24" height="44" rx="12" fill="#FF6D00" stroke="#4E1C04" stroke-width="3.5" transform="rotate(-14 118 33)"/>
+            <path d="M142 18 L156 10 M144 38 L158 46" stroke="#FF6D00" stroke-width="5" stroke-linecap="round"/>
+          </g>
+          <!-- Monogram M & U -->
+          <text x="92" y="212" font-family="Georgia, 'Arial Black', sans-serif" font-size="112" font-weight="900" font-style="italic" fill="#4E1C04">M</text>
+          <text x="196" y="218" font-family="Georgia, 'Arial Black', sans-serif" font-size="114" font-weight="900" font-style="italic" fill="#FF6D00">U</text>
+          <path d="M62 204 Q165 232 284 162" fill="none" stroke="#FF6D00" stroke-width="11" stroke-linecap="round"/>
+          <path d="M206 130 Q254 102 292 132" fill="none" stroke="#FF6D00" stroke-width="10" stroke-linecap="round"/>
+          <!-- Curved Brand Text -->
+          <defs>
+            <path id="brandCurve" d="M 48,255 Q 180,322 312,255"/>
+          </defs>
+          <text font-family="'Trebuchet MS', Arial Black, sans-serif" font-size="34" font-weight="900" fill="#4E1C04" letter-spacing="1">
+            <textPath href="#brandCurve" startOffset="50%" text-anchor="middle">Makaroni Uril</textPath>
+          </text>
+        </svg>
+      `),
+      jagung: createSvgDataUri(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 440">
+          <defs>
+            <radialGradient id="bowlCorn" cx="50%" cy="48%" r="55%">
+              <stop offset="0%" stop-color="#FFE082"/>
+              <stop offset="55%" stop-color="#FFB300"/>
+              <stop offset="100%" stop-color="#C66900"/>
+            </radialGradient>
+            <pattern id="burlapJ" width="12" height="12" patternUnits="userSpaceOnUse">
+              <rect width="12" height="12" fill="#C7A67B"/>
+              <path d="M0 6 H12 M6 0 V12" stroke="#A68256" stroke-width="1.5"/>
+            </pattern>
+          </defs>
+          <rect width="600" height="440" fill="#F5EFE6"/>
+          <rect x="85" y="45" width="430" height="350" rx="18" transform="rotate(-6 300 220)" fill="url(#burlapJ)" stroke="#B08D5E" stroke-width="4"/>
+          <circle cx="300" cy="220" r="176" fill="#7B431D" stroke="#542A0E" stroke-width="10"/>
+          <circle cx="300" cy="220" r="158" fill="url(#bowlCorn)"/>
+          <g fill="#FFCA28" stroke="#9C5700" stroke-width="3">
+            <rect x="195" y="135" width="66" height="24" rx="12" transform="rotate(-24 195 135)"/>
+            <rect x="275" y="115" width="72" height="25" rx="12" transform="rotate(14 275 115)"/>
+            <rect x="355" y="145" width="64" height="24" rx="12" transform="rotate(36 355 145)"/>
+            <rect x="175" y="205" width="70" height="25" rx="12" transform="rotate(12 175 205)"/>
+            <rect x="255" y="185" width="76" height="26" rx="13" transform="rotate(-15 255 185)"/>
+            <rect x="335" y="210" width="70" height="25" rx="12" transform="rotate(-28 335 210)"/>
+            <rect x="205" y="270" width="72" height="25" rx="12" transform="rotate(-10 205 270)"/>
+            <rect x="290" y="265" width="74" height="26" rx="13" transform="rotate(20 290 265)"/>
+            <rect x="245" y="315" width="68" height="24" rx="12" transform="rotate(5 245 315)"/>
+          </g>
+        </svg>
+      `),
+      balado: createSvgDataUri(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 440">
+          <defs>
+            <radialGradient id="bowlBalado" cx="50%" cy="48%" r="55%">
+              <stop offset="0%" stop-color="#FF5722"/>
+              <stop offset="55%" stop-color="#D82C1C"/>
+              <stop offset="100%" stop-color="#8E1108"/>
+            </radialGradient>
+            <pattern id="burlapB" width="12" height="12" patternUnits="userSpaceOnUse">
+              <rect width="12" height="12" fill="#C7A67B"/>
+              <path d="M0 6 H12 M6 0 V12" stroke="#A68256" stroke-width="1.5"/>
+            </pattern>
+          </defs>
+          <rect width="600" height="440" fill="#F5EFE6"/>
+          <rect x="85" y="45" width="430" height="350" rx="18" transform="rotate(6 300 220)" fill="url(#burlapB)" stroke="#B08D5E" stroke-width="4"/>
+          <circle cx="300" cy="220" r="176" fill="#7B431D" stroke="#542A0E" stroke-width="10"/>
+          <circle cx="300" cy="220" r="158" fill="url(#bowlBalado)"/>
+          <g fill="#E53935" stroke="#6D0B05" stroke-width="3">
+            <rect x="195" y="135" width="66" height="24" rx="12" transform="rotate(-24 195 135)"/>
+            <rect x="275" y="115" width="72" height="25" rx="12" transform="rotate(14 275 115)"/>
+            <rect x="355" y="145" width="64" height="24" rx="12" transform="rotate(36 355 145)"/>
+            <rect x="175" y="205" width="70" height="25" rx="12" transform="rotate(12 175 205)"/>
+            <rect x="255" y="185" width="76" height="26" rx="13" transform="rotate(-15 255 185)"/>
+            <rect x="335" y="210" width="70" height="25" rx="12" transform="rotate(-28 335 210)"/>
+            <rect x="205" y="270" width="72" height="25" rx="12" transform="rotate(-10 205 270)"/>
+            <rect x="290" y="265" width="74" height="26" rx="13" transform="rotate(20 290 265)"/>
+            <rect x="245" y="315" width="68" height="24" rx="12" transform="rotate(5 245 315)"/>
+          </g>
+        </svg>
+      `),
+      qris: createSvgDataUri(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 440">
+          <rect width="360" height="440" rx="14" fill="#FFFFFF"/>
+          <path d="M0 110 L62 175 L0 240 Z" fill="#D32F2F"/>
+          <path d="M360 320 L210 440 L360 440 Z" fill="#D32F2F"/>
+          <text x="24" y="42" font-family="Arial Black, sans-serif" font-size="26" fill="#111">QRIS</text>
+          <text x="98" y="30" font-family="Arial, sans-serif" font-size="10" font-weight="bold" fill="#222">QR Code Standar</text>
+          <text x="98" y="42" font-family="Arial, sans-serif" font-size="10" font-weight="bold" fill="#222">Pembayaran Nasional</text>
+          <text x="334" y="44" text-anchor="end" font-family="Arial Black, sans-serif" font-size="15" fill="#1A3A6E">GPN</text>
+          <text x="180" y="88" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" font-weight="bold" fill="#111">Makaroni Uril, Makanan</text>
+          <text x="180" y="109" text-anchor="middle" font-family="monospace" font-size="13" font-weight="bold" fill="#333">NMID: ID1026650554110</text>
+          <text x="180" y="127" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#333">A01</text>
+          <g transform="translate(80, 142)" fill="#111">
+            <rect x="0" y="0" width="54" height="54" fill="none" stroke="#111" stroke-width="8"/>
+            <rect x="15" y="15" width="24" height="24"/>
+            <rect x="146" y="0" width="54" height="54" fill="none" stroke="#111" stroke-width="8"/>
+            <rect x="161" y="15" width="24" height="24"/>
+            <rect x="0" y="146" width="54" height="54" fill="none" stroke="#111" stroke-width="8"/>
+            <rect x="15" y="161" width="24" height="24"/>
+            <rect x="70" y="6" width="16" height="16"/><rect x="102" y="6" width="28" height="16"/>
+            <rect x="70" y="36" width="32" height="16"/><rect x="114" y="36" width="16" height="32"/>
+            <rect x="10" y="72" width="32" height="16"/><rect x="56" y="72" width="44" height="16"/>
+            <rect x="146" y="72" width="32" height="16"/><rect x="184" y="72" width="16" height="44"/>
+            <rect x="10" y="102" width="16" height="32"/><rect x="42" y="102" width="46" height="16"/>
+            <rect x="102" y="102" width="32" height="32"/><rect x="146" y="116" width="32" height="16"/>
+            <rect x="70" y="146" width="16" height="46"/><rect x="102" y="146" width="46" height="16"/>
+            <rect x="160" y="146" width="40" height="16"/><rect x="116" y="176" width="32" height="24"/>
+            <rect x="160" y="176" width="16" height="24"/><rect x="184" y="176" width="16" height="24"/>
+          </g>
+          <text x="180" y="368" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" font-weight="bold" fill="#222">SATU QRIS UNTUK SEMUA</text>
+          <text x="180" y="384" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#444">www.aspi-qris.id</text>
+        </svg>
+      `),
+      katalog: createSvgDataUri(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 580">
+          <rect width="800" height="580" fill="#B71C1C"/>
+          <path d="M0 450 Q350 370 435 245 Q555 125 800 148 L800 580 L0 580 Z" fill="#FFD600"/>
+          <rect x="0" y="0" width="800" height="44" fill="#FFD600"/>
+          <text x="400" y="31" text-anchor="middle" font-family="Arial Black, sans-serif" font-size="24" font-style="italic" fill="#4E1C04">MU</text>
+          <text x="400" y="116" text-anchor="middle" font-family="Arial Black, sans-serif" font-size="54" fill="#FBE9E7" stroke="#4E1C04" stroke-width="3">MAKARONI</text>
+          <text x="400" y="178" text-anchor="middle" font-family="Arial Black, sans-serif" font-size="58" fill="#FF9800" stroke="#4E1C04" stroke-width="3">URIL</text>
+          <!-- Arch Jagung Manis -->
+          <path d="M75 330 V220 A95 95 0 0 1 265 220 V330 Z" fill="#FFB300" stroke="#FFF" stroke-width="4"/>
+          <rect x="65" y="295" width="210" height="48" rx="6" fill="#FFD600"/>
+          <text x="170" y="326" text-anchor="middle" font-family="Arial Black, sans-serif" font-size="20" fill="#4E1C04">JAGUNG MANIS</text>
+          <circle cx="95" cy="405" r="42" fill="#EFEBE9"/>
+          <text x="95" y="415" text-anchor="middle" font-family="Arial Black, sans-serif" font-size="26" fill="#FF8F00">6K</text>
+          <!-- Arch Pedas Balado -->
+          <path d="M535 430 V295 A95 95 0 0 1 725 295 V430 Z" fill="#D32F2F" stroke="#FFF" stroke-width="4"/>
+          <rect x="525" y="395" width="210" height="50" rx="6" fill="#B71C1C"/>
+          <text x="630" y="428" text-anchor="middle" font-family="Arial Black, sans-serif" font-size="26" fill="#FF9800">PEDAS</text>
+          <circle cx="715" cy="495" r="42" fill="#EFEBE9"/>
+          <text x="715" y="505" text-anchor="middle" font-family="Arial Black, sans-serif" font-size="26" fill="#B71C1C">6K</text>
+          <!-- Bottom Bar -->
+          <rect x="0" y="532" width="800" height="48" fill="#C62828"/>
+          <text x="185" y="563" text-anchor="middle" font-family="Arial, sans-serif" font-size="21" font-weight="bold" fill="#FFF">@makaroni.uril</text>
+          <text x="615" y="563" text-anchor="middle" font-family="Arial, sans-serif" font-size="21" font-weight="bold" fill="#FFF">0858 8058 1704</text>
+        </svg>
+      `)
+    };
+
+    function handleImageFallback(imgEl, type) {
+      if (!imgEl.dataset.fallbackApplied) {
+        imgEl.dataset.fallbackApplied = 'true';
+        imgEl.src = FALLBACK_ASSETS[type] || FALLBACK_ASSETS.logo;
+      }
+    }
+
+    function openPosterLightbox() {
+      const mainPoster = document.getElementById('img-katalog');
+      const lightboxImg = document.getElementById('img-katalog-lightbox');
+      if (mainPoster && lightboxImg) {
+        lightboxImg.src = mainPoster.src;
+      }
+      document.getElementById('poster-lightbox').classList.remove('hidden');
+    }
+
+    function closePosterLightbox() {
+      document.getElementById('poster-lightbox').classList.add('hidden');
+    }
+
+    // ==========================================
+    // 2. THREE.JS INTERACTIVE 3D SPIRAL MAKARONI
+    // ==========================================
+    function initThreeBackground() {
+      const canvas = document.getElementById('bg-canvas');
+      if (!canvas || typeof THREE === 'undefined') return;
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+      camera.position.z = 26;
+
+      const renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+      // Pencahayaan Hangat
+      const ambientLight = new THREE.AmbientLight(0xffe0b2, 0.9);
+      scene.add(ambientLight);
+
+      const pointLight1 = new THREE.PointLight(0xffb300, 2.2, 80);
+      pointLight1.position.set(15, 18, 20);
+      scene.add(pointLight1);
+
+      const pointLight2 = new THREE.PointLight(0xd32f2f, 2.0, 80);
+      pointLight2.position.set(-18, -12, 15);
+      scene.add(pointLight2);
+
+      // Buat Geometri Spiral (TorusKnot menyerupai Makaroni Spiral Ulir)
+      const spiralGeometry = new THREE.TorusKnotGeometry(1.15, 0.36, 64, 12, 2, 3);
+
+      const materials = [
+        new THREE.MeshStandardMaterial({ color: 0xffb300, roughness: 0.35, metalness: 0.25 }), // Jagung Emas
+        new THREE.MeshStandardMaterial({ color: 0xff6f00, roughness: 0.35, metalness: 0.2 }),  // Oranye Uril
+        new THREE.MeshStandardMaterial({ color: 0xd32f2f, roughness: 0.4, metalness: 0.2 })    // Merah Balado
+      ];
+
+      const spirals = [];
+      const count = window.innerWidth < 768 ? 16 : 26;
+
+      for (let i = 0; i < count; i++) {
+        const mesh = new THREE.Mesh(spiralGeometry, materials[i % materials.length]);
+        mesh.position.set(
+          (Math.random() - 0.5) * 46,
+          (Math.random() - 0.5) * 34,
+          (Math.random() - 0.5) * 24 - 6
+        );
+        mesh.rotation.set(
+          Math.random() * Math.PI,
+          Math.random() * Math.PI,
+          Math.random() * Math.PI
+        );
+        const scale = 0.55 + Math.random() * 0.75;
+        mesh.scale.set(scale, scale, scale);
+
+        mesh.userData = {
+          rotSpeedX: (Math.random() - 0.5) * 0.015,
+          rotSpeedY: (Math.random() - 0.5) * 0.018,
+          floatOffset: Math.random() * Math.PI * 2,
+          floatSpeed: 0.6 + Math.random() * 0.8,
+          baseY: mesh.position.y
+        };
+
+        scene.add(mesh);
+        spirals.push(mesh);
+      }
+
+      // Interaksi Mouse & Touch
+      let targetMouseX = 0;
+      let targetMouseY = 0;
+
+      window.addEventListener('mousemove', (e) => {
+        targetMouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+        targetMouseY = -(e.clientY / window.innerHeight - 0.5) * 2;
+      });
+
+      window.addEventListener('touchmove', (e) => {
+        if (e.touches.length > 0) {
+          targetMouseX = (e.touches[0].clientX / window.innerWidth - 0.5) * 2;
+          targetMouseY = -(e.touches[0].clientY / window.innerHeight - 0.5) * 2;
+        }
+      }, { passive: true });
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      const clock = new THREE.Clock();
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const elapsed = clock.getElapsedTime();
+
+        // Gerakkan kamera halus mengikuti kursor
+        camera.position.x += (targetMouseX * 4.5 - camera.position.x) * 0.05;
+        camera.position.y += (targetMouseY * 3.5 - camera.position.y) * 0.05;
+        camera.lookAt(scene.position);
+
+        spirals.forEach((item) => {
+          item.rotation.x += item.userData.rotSpeedX;
+          item.rotation.y += item.userData.rotSpeedY;
+          item.position.y = item.userData.baseY + Math.sin(elapsed * item.userData.floatSpeed + item.userData.floatOffset) * 1.1;
+        });
+
+        renderer.render(scene, camera);
+      }
+
+      animate();
+    }
+
+    // ==========================================
+    // 3. 3D TILT CARD EFFECT (MOUSE & TOUCH)
+    // ==========================================
+    function initTiltCards() {
+      const cards = document.querySelectorAll('.tilt-card');
+      cards.forEach((card) => {
+        const glare = card.querySelector('.tilt-glare');
+
+        card.addEventListener('mousemove', (e) => {
+          const rect = card.getBoundingClientRect();
+          const x = e.clientX - rect.left;
+          const y = e.clientY - rect.top;
+          const centerX = rect.width / 2;
+          const centerY = rect.height / 2;
+
+          const rotateX = ((y - centerY) / centerY) * -8;
+          const rotateY = ((x - centerX) / centerX) * 8;
+
+          card.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+
+          if (glare) {
+            const percentX = (x / rect.width) * 100;
+            const percentY = (y / rect.height) * 100;
+            glare.style.background = `radial-gradient(circle at ${percentX}% ${percentY}%, rgba(255, 224, 130, 0.25), transparent 65%)`;
+          }
+        });
+
+        card.addEventListener('mouseleave', () => {
+          card.style.transform = 'rotateX(0deg) rotateY(0deg)';
+        });
+      });
+    }
+
+    // ==========================================
+    // 4. KERANJANG BELANJA, QRIS & WHATSAPP
+    // ==========================================
+    const PRODUCTS = {
+      jagung: {
+        id: 'jagung',
+        name: 'Makaroni Spiral - Jagung Manis',
+        price: 6000
+      },
+      balado: {
+        id: 'balado',
+        name: 'Makaroni Spiral - Balado Pedas',
+        price: 6000
+      }
+    };
+
+    const cart = {
+      jagung: 0,
+      balado: 0
+    };
+
+    let selectedPayment = 'QRIS';
+
+    function formatRupiah(num) {
+      return 'Rp ' + num.toLocaleString('id-ID');
+    }
+
+    function showToast(message) {
+      const container = document.getElementById('toast-box');
+      const toast = document.createElement('div');
+      toast.className = 'bg-uril-brown/95 border border-uril-gold text-white px-4 py-3 rounded-2xl shadow-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition transform translate-y-0';
+      toast.innerHTML = `<i class="fa-solid fa-circle-check text-uril-gold"></i> <span>${message}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(-10px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 2400);
+    }
+
+    function updateQty(productId, delta) {
+      cart[productId] = Math.max(0, cart[productId] + delta);
+      renderCartState();
+    }
+
+    function addAndNotify(productId) {
+      if (cart[productId] === 0) {
+        cart[productId] = 1;
+      } else {
+        cart[productId] += 1;
+      }
+      renderCartState();
+      showToast(`${PRODUCTS[productId].name} ditambahkan (${cart[productId]} pcs)`);
+    }
+
+    function renderCartState() {
+      // Update angka di kartu produk
+      document.getElementById('qty-jagung').textContent = cart.jagung;
+      document.getElementById('qty-balado').textContent = cart.balado;
+
+      const totalQty = cart.jagung + cart.balado;
+      const totalPrice = (cart.jagung * PRODUCTS.jagung.price) + (cart.balado * PRODUCTS.balado.price);
+
+      // Update badge navbar & floating bar
+      document.getElementById('nav-cart-count').textContent = totalQty;
+      document.getElementById('bar-total-qty').textContent = totalQty;
+      document.getElementById('bar-total-price').textContent = formatRupiah(totalPrice);
+      document.getElementById('modal-total-price').textContent = formatRupiah(totalPrice);
+
+      const floatingBar = document.getElementById('floating-cart-bar');
+      if (totalQty > 0) {
+        floatingBar.classList.remove('hidden');
+      } else {
+        floatingBar.classList.add('hidden');
+      }
+
+      // Render isi list di dalam modal keranjang
+      const listEl = document.getElementById('cart-items-list');
+      if (totalQty === 0) {
+        listEl.innerHTML = `
+          <div class="text-center py-8 px-4 rounded-2xl bg-black/30 border border-dashed border-amber-400/20">
+            <i class="fa-solid fa-cookie-bite text-3xl text-amber-400/50 mb-2"></i>
+            <p class="text-sm text-amber-100/75">Keranjangmu masih kosong nih.</p>
+            <p class="text-xs text-amber-200/50 mt-1">Pilih varian Jagung Manis atau Balado Pedas dulu ya!</p>
+          </div>
+        `;
+      } else {
+        let html = '';
+        Object.keys(cart).forEach((key) => {
+          const qty = cart[key];
+          if (qty > 0) {
+            const item = PRODUCTS[key];
+            html += `
+              <div class="flex items-center justify-between gap-3 bg-black/35 p-3.5 rounded-2xl border border-amber-400/20">
+                <div>
+                  <div class="font-bold text-sm text-white">${item.name}</div>
+                  <div class="text-xs text-uril-gold font-semibold">${formatRupiah(item.price)} × ${qty} = ${formatRupiah(item.price * qty)}</div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button onclick="updateQty('${key}', -1)" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-bold">-</button>
+                  <span class="font-bold text-sm w-5 text-center">${qty}</span>
+                  <button onclick="updateQty('${key}', 1)" class="w-7 h-7 rounded-lg bg-uril-orange text-white text-xs font-bold">+</button>
+                </div>
+              </div>
+            `;
+          }
+        });
+        listEl.innerHTML = html;
+      }
+    }
+
+    function toggleCartDrawer(open) {
+      const modal = document.getElementById('cart-modal');
+      if (open) {
+        renderCartState();
+        modal.classList.remove('hidden');
+      } else {
+        modal.classList.add('hidden');
+      }
+    }
+
+    function selectPayment(method) {
+      selectedPayment = method;
+      const btnQris = document.getElementById('pay-btn-qris');
+      const btnCod = document.getElementById('pay-btn-cod');
+      const qrisBox = document.getElementById('checkout-qris-box');
+
+      if (method === 'QRIS') {
+        btnQris.className = 'p-3 rounded-xl border-2 border-uril-gold bg-uril-gold/15 text-left transition';
+        btnCod.className = 'p-3 rounded-xl border border-amber-400/25 bg-black/30 text-left transition';
+        qrisBox.classList.remove('hidden');
+      } else {
+        btnCod.className = 'p-3 rounded-xl border-2 border-emerald-400 bg-emerald-500/15 text-left transition';
+        btnQris.className = 'p-3 rounded-xl border border-amber-400/25 bg-black/30 text-left transition';
+        qrisBox.classList.add('hidden');
+      }
+    }
+
+    function checkoutWhatsApp() {
+      const totalQty = cart.jagung + cart.balado;
+      if (totalQty === 0) {
+        showToast('Pilih minimal 1 pcs Makaroni Uril terlebih dahulu!');
+        return;
+      }
+
+      const customerName = document.getElementById('customer-name').value.trim() || 'Kakak Pembeli';
+      const customerNote = document.getElementById('customer-note').value.trim();
+      const totalPrice = (cart.jagung * PRODUCTS.jagung.price) + (cart.balado * PRODUCTS.balado.price);
+
+      let orderLines = [];
+      if (cart.jagung > 0) {
+        orderLines.push(`• Makaroni Spiral Jagung Manis: ${cart.jagung} pcs (${formatRupiah(cart.jagung * 6000)})`);
+      }
+      if (cart.balado > 0) {
+        orderLines.push(`• Makaroni Spiral Balado Pedas: ${cart.balado} pcs (${formatRupiah(cart.balado * 6000)})`);
+      }
+
+      let message = `Halo *Makaroni Uril*! Saya mau pesan camilan spiralnya:\n\n`;
+      message += `*Nama Pemesan:* ${customerName}\n`;
+      message += `*Detail Pesanan:*\n${orderLines.join('\n')}\n\n`;
+      message += `*Total Item:* ${totalQty} pcs\n`;
+      message += `*Total Bayar:* ${formatRupiah(totalPrice)}\n`;
+      message += `*Metode Pembayaran:* ${selectedPayment}\n`;
+      if (customerNote) {
+        message += `*Catatan/Alamat:* ${customerNote}\n`;
+      }
+      if (selectedPayment === 'QRIS') {
+        message += `\n_(Saya akan segera melampirkan bukti pembayaran QRIS Makaroni Uril)_`;
+      }
+
+      const waUrl = `https://wa.me/6285880581704?text=${encodeURIComponent(message)}`;
+      window.open(waUrl, '_blank', 'noopener,noreferrer');
+    }
+
+    // ==========================================
+    // 5. INITIALIZE ON WINDOW LOAD
+    // ==========================================
+    window.onload = function () {
+      initThreeBackground();
+      initTiltCards();
+      renderCartState();
+    };
+  </script>
+</body>
+</html>
